@@ -1,0 +1,37 @@
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+EPS = 1e-8
+
+
+def unit_vectors_from_radec(ra: np.ndarray, dec: np.ndarray) -> np.ndarray:
+    return np.column_stack([
+        np.cos(dec) * np.cos(ra),
+        np.cos(dec) * np.sin(ra),
+        np.sin(dec),
+    ]).astype(np.float32)
+
+
+def unit_vectors(obs: pd.DataFrame, ra_col: str = "ra", dec_col: str = "dec") -> np.ndarray:
+    return unit_vectors_from_radec(
+        obs[ra_col].to_numpy(dtype=np.float64),
+        obs[dec_col].to_numpy(dtype=np.float64),
+    )
+
+
+def normalize_vectors(x: np.ndarray) -> np.ndarray:
+    norm = np.linalg.norm(x, axis=1, keepdims=True)
+    return (x / np.maximum(norm, EPS)).astype(np.float32)
+
+
+def angular_sep_from_unit(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    return np.arccos(np.clip(np.sum(a * b, axis=-1), -1.0, 1.0)).astype(np.float32)
+
+
+def radec_from_unit(vec: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    v = normalize_vectors(vec)
+    ra = np.mod(np.arctan2(v[:, 1], v[:, 0]), 2.0 * np.pi)
+    dec = np.arcsin(np.clip(v[:, 2], -1.0, 1.0))
+    return ra.astype(np.float32), dec.astype(np.float32)

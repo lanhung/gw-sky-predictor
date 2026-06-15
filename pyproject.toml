@@ -1,0 +1,14 @@
+[project]
+name = "gw-sky-predictor"
+version = "0.1.0"
+description = "Standalone sky-direction and skymap prediction models extracted from gw-catalog experiments."
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "pandas",
+    "scikit-learn",
+    "torch",
+]
+
+[tool.setuptools.packages.find]
+include = ["sky_predictor*"]
