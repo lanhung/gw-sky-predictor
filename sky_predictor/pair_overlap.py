@@ -40,22 +40,27 @@ class PairSkyOverlapRegressor:
         )
 
     def fit_event_space(self, stats_x: np.ndarray, emb: np.ndarray) -> np.ndarray:
+        """Fit scaler/PCA on event-level features and return projected vectors."""
         x = np.concatenate([stats_x.astype(np.float32), emb.astype(np.float32)], axis=1)
         return self.pca.fit_transform(self.scaler.fit_transform(x)).astype(np.float32)
 
     def transform_event_space(self, stats_x: np.ndarray, emb: np.ndarray) -> np.ndarray:
+        """Project event-level features with the fitted scaler/PCA."""
         x = np.concatenate([stats_x.astype(np.float32), emb.astype(np.float32)], axis=1)
         return self.pca.transform(self.scaler.transform(x)).astype(np.float32)
 
     @staticmethod
     def pair_features(z: np.ndarray, a: np.ndarray, c: np.ndarray) -> np.ndarray:
+        """Build symmetric pair features from projected event vectors."""
         za = z[a]
         zc = z[c]
         return np.concatenate([np.abs(za - zc), za * zc], axis=1).astype(np.float32)
 
     def fit_overlap(self, z: np.ndarray, a: np.ndarray, c: np.ndarray, y_log_overlap: np.ndarray) -> None:
+        """Fit the regressor on sampled pairs and target log-overlap labels."""
         y = np.clip(y_log_overlap, self.cfg.target_clip_min, self.cfg.target_clip_max)
         self.regressor.fit(self.pair_features(z, a, c), y)
 
     def predict_overlap(self, z: np.ndarray, a: np.ndarray, c: np.ndarray) -> np.ndarray:
+        """Predict log sky overlap for sampled pairs."""
         return self.regressor.predict(self.pair_features(z, a, c)).astype(np.float32)

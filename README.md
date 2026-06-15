@@ -60,3 +60,37 @@ This keeps sky prediction code reusable while preserving compatibility with the 
 - `ra/dec` are supervised labels for training/evaluating the sky predictor.
 - Downstream reranking should use predicted sky direction/skymap overlap, not direct true `ra/dec`.
 - The grid18 model is a coarse skymap predictor, not a detector-grade HEALPix localization pipeline.
+
+## Quick Start
+
+Install the package in editable mode:
+
+```bash
+cd /path/to/gw-sky-predictor
+python -m pip install -e .
+```
+
+Run the lightest baseline against an existing `gw-catalog` checkout:
+
+```bash
+python scripts/train_embedding_sky.py \
+  --gw-catalog-root /root/autodl-tmp/gw-catalog \
+  --detector LIGO \
+  --mode noisy \
+  --family SIS \
+  --out-dir runs/embedding_sky
+```
+
+Train the grid18 waveform-to-skymap model:
+
+```bash
+python scripts/train_grid18_skymap.py \
+  --gw-catalog-root /root/autodl-tmp/gw-catalog \
+  --detector LIGO \
+  --mode noisy \
+  --family SIS \
+  --epochs 14 \
+  --out-dir runs/grid18_skymap
+```
+
+The package is designed so model code can be reused without `gw-catalog`; only the CLI data-loading adapter depends on an existing `gw-catalog` checkout.

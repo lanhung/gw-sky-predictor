@@ -15,6 +15,10 @@ from .overlap import grid_center_units, map_center_error, soft_skymap_labels
 
 @dataclass(frozen=True)
 class GridSpec:
+    """Coarse rectangular sky grid configuration.
+
+    The default 18 x 36 grid matches the original LIGO SIS grid18 experiments.
+    """
     ra_bins: int = 36
     dec_bins: int = 18
     soft_sigma_rad: float = 0.28
@@ -29,6 +33,7 @@ class GridSpec:
 
 
 class SkyMapDataset(Dataset):
+    """Wrap a waveform dataset with soft skymap labels."""
     def __init__(self, waveform_ds: Dataset, raw_obs: pd.DataFrame, grid: GridSpec) -> None:
         self.waveform_ds = waveform_ds
         self.y = soft_skymap_labels(raw_obs, grid.center_unit, sigma=grid.soft_sigma_rad)
@@ -62,6 +67,7 @@ class ResidualBlock1D(nn.Module):
 
 
 class Grid18SkyMapCNN(nn.Module):
+    """Residual 1D CNN that maps waveform tensors to coarse sky probability maps."""
     def __init__(self, in_channels: int = 2, n_pix: int = 18 * 36) -> None:
         super().__init__()
         self.stem = nn.Sequential(
@@ -94,6 +100,7 @@ class Grid18SkyMapCNN(nn.Module):
 
 
 def predict_maps(model: nn.Module, ds: Dataset, device: str = "cpu", batch_size: int = 512) -> np.ndarray:
+    """Run a trained skymap model and return normalized probability maps."""
     loader = DataLoader(ds, batch_size=batch_size, shuffle=False, num_workers=0)
     outs = []
     model.eval()
@@ -115,6 +122,7 @@ def train_grid_model(
     lr: float = 1e-3,
     weight_decay: float = 1e-4,
 ) -> tuple[Grid18SkyMapCNN, dict, list[dict]]:
+    """Train the grid skymap CNN using KL divergence to soft sky labels."""
     device = "cuda" if torch.cuda.is_available() else "cpu"
     train_loader = DataLoader(SkyMapDataset(train_ds, train_obs, grid), batch_size=batch_size, shuffle=True, num_workers=0)
     val_true = soft_skymap_labels(val_obs, grid.center_unit, sigma=grid.soft_sigma_rad)
